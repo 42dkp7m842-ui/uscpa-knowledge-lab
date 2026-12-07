@@ -368,5 +368,6 @@ function paint(value){el.dataset.palette=value;document.querySelectorAll('button
 paint(localStorage.getItem(key)||(matchMedia('(prefers-color-scheme:dark)').matches?'dark':'light'));
 document.addEventListener('click',e=>{if(!e.target.closest('button[data-palette]'))return;const value=el.dataset.palette==='dark'?'light':'dark';localStorage.setItem(key,value);paint(value)});
 })();
-</script></body>
+</script><script defer src="return-nav.js"></script>
+</body>
 </html>

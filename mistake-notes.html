@@ -7,4 +7,5 @@ const data=read('uscpa-knowledge-lab-db-v1'),topics=Array.isArray(data?.topics)?
  paint(localStorage.getItem(key)||(matchMedia('(prefers-color-scheme:dark)').matches?'dark':'light'));
  button.onclick=()=>{const theme=document.documentElement.style.colorScheme==='dark'?'light':'dark';paint(theme);localStorage.setItem(key,theme)};
 })();
-</script><script src="./mistake-notes.js"></script></body></html>
+</script><script src="./mistake-notes.js"></script><script defer src="return-nav.js"></script>
+</body></html>
