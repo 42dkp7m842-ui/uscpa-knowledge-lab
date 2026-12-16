@@ -107,3 +107,9 @@ h1{font-size:23px}h2{font-size:17px}.headline{margin-bottom:14px}time{font-size:
 .cloud-settings{margin-bottom:16px}
 .cloud-settings .cloud-conflict{margin-top:8px}
 @media(max-width:620px){.cloud-login{grid-template-columns:1fr}.intake fieldset label{margin-right:9px}}
+
+.intake-catalog,.intake-external{border-top:1px solid var(--line);padding-top:14px;margin-top:14px}
+.intake-catalog label{margin:8px 0}
+.intake-catalog li{margin-block:8px;overflow-wrap:anywhere}
+.intake-catalog li p{margin:3px 0}
+.intake [data-field="review"]{scroll-margin-top:90px}

@@ -396,17 +396,21 @@ function memo(b){
     toast(`登録しました。新規${added}件、補足${updated}件。`);
   }
 
-  let intake = window.KnowledgeIntake?.mount({esc, preview:previewResearch, commit:commitResearch});
+  let intake = window.KnowledgeResearchCatalog && window.KnowledgeIntake?.mount({esc, preview:previewResearch, commit:commitResearch});
   async function openIntake(topic) {
     try {
       if (!intake) {
-        const script = document.createElement('script');
-        script.src = './intake.js?v=4.1';
-        await new Promise((resolve, reject) => {
-          script.onload = resolve;
-          script.onerror = () => reject(Error('取り込み画面を読み込めません。通信を確認してください。'));
-          document.head.append(script);
-        });
+        async function load(path) {
+          const script = document.createElement('script');
+          script.src = path;
+          await new Promise((resolve, reject) => {
+            script.onload = resolve;
+            script.onerror = () => { script.remove(); reject(Error('取り込み画面を読み込めません。通信を確認してください。')); };
+            document.head.append(script);
+          });
+        }
+        if (!window.KnowledgeResearchCatalog) await load('./research-catalog.js?v=4.2');
+        if (!window.KnowledgeIntake) await load('./intake.js?v=4.2');
         intake = window.KnowledgeIntake.mount({esc, preview:previewResearch, commit:commitResearch});
       }
       intake.open(topic?.subject || state.subject, topic);
