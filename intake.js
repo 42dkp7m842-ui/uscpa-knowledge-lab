@@ -91,9 +91,9 @@ ${mode === 'material' ? `教材画像（別途添付した場合はそちらと�
       <div data-field="catalog" class="intake-catalog" hidden></div>
       <details class="intake-external mt-3">
         <summary>教材の不足箇所や未登録の論点をChatGPTで調べる</summary>
-        <p class="form-help">作成した依頼をChatGPTに貼り付けてください。表・図の照合には元画像も添付できます。</p>
+        <p class="form-help">依頼をコピーしてChatGPTアプリを開き、貼り付けてください。表・図の照合には元画像も添付できます。</p>
         <div class="toolbar"><button type="button" class="btn" data-local="prompt">調査依頼を作成・コピー</button>
-        <a class="btn" href="https://chatgpt.com/" target="_blank" rel="noopener noreferrer">ChatGPTを開く ↗</a></div>
+        <a class="btn" href="chatgpt://">ChatGPTアプリを開く ↗</a></div>
         <p class="form-help" data-field="prompt-status" role="status"></p>
         <label data-field="prompt-box" hidden>調査依頼<textarea class="field" data-field="prompt" rows="5" readonly></textarea></label>
       </details>

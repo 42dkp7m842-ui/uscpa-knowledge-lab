@@ -6,11 +6,15 @@ const firebaseConfig = {
 };
 const ownerUid='mSfrjoVothZeXox5dvUahlMR5Q42';
 
-const dbKey = 'uscpa-knowledge-lab-db-v1';
-const notesKey = 'uscpa-knowledge-mistakes-v1';
-const baseKey = 'uscpa-knowledge-sync-base-v1';
+const dbKey = 'uscpa-knowledge-lab-db-2027';
+const notesKey = 'uscpa-knowledge-mistakes-2027';
+const baseKey = 'uscpa-knowledge-sync-base-2027';
 const activeKey = 'uscpa-knowledge-sync-enabled';
 const scope = 'knowledge';
+const version = 2;
+const archiveStart = 20;
+const archiveIndex = 39;
+const chunkBytes = 300000;
 const collections = ['topics', 'progress', 'notes'];
 const limit = 3 * 1024 * 1024;
 const encoder = new TextEncoder();
@@ -23,7 +27,7 @@ const canonical = value => {
 };
 const stable = value => JSON.stringify(canonical(value));
 const asMap = values => Object.fromEntries(values);
-const validSnapshot = data => record(data) && data.version === 1 && collections.every(name =>
+const validSnapshot = (data, expectedVersion = version) => record(data) && data.version === expectedVersion && collections.every(name =>
   record(data[name]) && Object.entries(data[name]).every(([id, value]) => safeId(id) && record(value)
     && (name !== 'topics' || id === value.id && typeof value.title === 'string' && ['FAR','REG','AUD','TCP'].includes(value.subject))
     && (name !== 'notes' || typeof value.note === 'string')));
@@ -40,7 +44,7 @@ async function baselineFor(data) {
 }
 
 export async function reconcile(base, local, remote, preference) {
-  const data = {version:1};
+  const data = {version};
   const conflicts = [];
   for (const name of collections) {
     const ids = new Set([...Object.keys(local[name]), ...Object.keys(remote[name])]);
@@ -75,7 +79,7 @@ function readLocal() {
     const id = note.entryId || 'legacy:' + JSON.stringify([note.id, note.date, note.reason, note.note]);
     notesById.set(id, note);
   }
-  const data = {version:1, topics:asMap(raw.topics.map(topic => [topic.id, topic])), progress:raw.progress || {}, notes:asMap(notesById)};
+  const data = {version, topics:asMap(raw.topics.map(topic => [topic.id, topic])), progress:raw.progress || {}, notes:asMap(notesById)};
   if (!validSnapshot(data)) throw Error('端末データの形式を確認できないため、同期を保留しています。');
   return data;
 }
@@ -100,17 +104,62 @@ function applyLocal(data, current) {
 }
 
 export function splitPayload(payload) {
-  const bytes = encoder.encode(payload).length;
-  if (bytes > limit) throw Error('クラウド同期の上限（3 MiB）を超えました。データは端末に保存されています。');
+  const buffer = encoder.encode(payload);
+  if (buffer.length > limit) throw Error('クラウド同期の上限（3 MiB）を超えました。データは端末に保存されています。');
   const parts = [];
-  for (let offset = 0; offset < payload.length;) {
-    let end = Math.min(offset + 100000, payload.length);
-    const last = payload.charCodeAt(end - 1);
-    if (last >= 0xD800 && last <= 0xDBFF) end--;
-    parts.push(payload.slice(offset, end));
+  const decoder = new TextDecoder('utf-8', {fatal:true});
+  for (let offset = 0; offset < buffer.length;) {
+    let end = Math.min(offset + chunkBytes, buffer.length);
+    while (end < buffer.length && (buffer[end] & 0xc0) === 0x80) end--;
+    parts.push(decoder.decode(buffer.subarray(offset, end)));
     offset = end;
   }
-  return {parts, bytes};
+  return {parts, bytes:buffer.length};
+}
+
+async function readCloudPayload(transaction, part, meta, start = 0) {
+  const maxParts = start ? archiveIndex - archiveStart : archiveIndex;
+  if (!Number.isInteger(meta.parts) || meta.parts < 1 || meta.parts > maxParts
+    || !Number.isInteger(meta.bytes) || meta.bytes < 0 || meta.bytes > limit) {
+    throw Error('クラウドのメタデータ形式を確認できません。');
+  }
+  const chunks = await Promise.all(Array.from({length:meta.parts}, (_, index) => transaction.get(part(start + index))));
+  const texts = chunks.map(chunk => chunk.data()?.text);
+  if (texts.some(value => typeof value !== 'string')) throw Error('クラウドの一部が読み取れません。');
+  const payload = texts.join('');
+  if (encoder.encode(payload).length !== meta.bytes) throw Error('クラウドデータのサイズが一致しません。');
+  return {payload, data:JSON.parse(payload)};
+}
+
+export async function updateEdition(transaction, ref, part, {local, merge, revision, timestamp, verifySession}) {
+  const doc = (await transaction.get(ref)).data();
+  let data = local;
+  let archive;
+  if (doc) {
+    if (typeof doc.revision !== 'string') throw Error('クラウドのメタデータ形式を確認できません。');
+    const remote = await readCloudPayload(transaction, part, doc);
+    if (validSnapshot(remote.data, 1)) {
+      archive = splitPayload(remote.payload);
+    } else {
+      if (!validSnapshot(remote.data) || doc.parts >= archiveStart) throw Error('クラウドデータの形式を確認できません。');
+      const merged = await merge(doc, remote.data);
+      if (merged.conflicts?.length) return {revision:doc.revision, conflicts:merged.conflicts};
+      data = merged.data;
+      if (same(data, remote.data)) return {data, revision:doc.revision};
+    }
+  }
+  verifySession();
+  const {parts, bytes} = splitPayload(JSON.stringify(data));
+  parts.forEach((text, index) => transaction.set(part(index), {text}));
+  for (let index = parts.length; index < (doc?.parts || 0); index++) {
+    if (!archive || index < archiveStart || index >= archiveStart + archive.parts.length) transaction.delete(part(index));
+  }
+  if (archive) {
+    archive.parts.forEach((text, index) => transaction.set(part(archiveStart + index), {text}));
+    transaction.set(part(archiveIndex), {text:JSON.stringify({version:1, parts:archive.parts.length, bytes:archive.bytes})});
+  }
+  transaction.set(ref, {schema:1, revision, parts:parts.length, bytes, updatedAt:timestamp()});
+  return {data, revision};
 }
 
 async function getService() {
@@ -130,7 +179,7 @@ if (typeof document !== 'undefined') {
     <form class="cloud-login"><label>メールアドレス<input class="field" type="email" name="email" autocomplete="username" required></label>
     <label>パスワード<input class="field" type="password" name="password" autocomplete="current-password" required></label>
     <button class="btn btn-primary" type="submit">ログインして同期</button></form>
-    <div class="toolbar cloud-connected" hidden><button class="btn" type="button" data-cloud="sync">今すぐ同期</button><button class="btn" type="button" data-cloud="logout">ログアウト</button></div>
+    <div class="toolbar cloud-connected" hidden><button class="btn" type="button" data-cloud="sync">今すぐ同期</button><button class="btn" type="button" data-cloud="legacy">旧版のクラウドデータを書き出す</button><button class="btn" type="button" data-cloud="logout">ログアウト</button></div>
     <div class="toolbar cloud-conflict" hidden><button class="btn" type="button" data-cloud="local">競合はこの端末を優先</button><button class="btn" type="button" data-cloud="cloud">競合はクラウドを優先</button></div>
     <p class="form-help" role="status"></p>`;
   const form = panel.querySelector('form');
@@ -209,42 +258,18 @@ if (typeof document !== 'undefined') {
       if (window.KnowledgeStudio?.hasReadError()) throw Error('保存データの読み込みに失敗したため、同期を保留しています。');
       const local = readLocal();
       const memory = JSON.parse(localStorage.getItem(baseKey) || 'null');
-      const result = await service.runTransaction(service.db, async transaction => {
-        const snapshot = await transaction.get(ref);
-        const doc = snapshot.data();
-        if (doc && (!Number.isInteger(doc.parts) || doc.parts < 1 || doc.parts > 40 || typeof doc.revision !== 'string')) {
-          throw Error('クラウドのメタデータ形式を確認できません。');
+      const result = await service.runTransaction(service.db, transaction => updateEdition(transaction, ref, part, {
+        local, revision:crypto.randomUUID(), timestamp:service.serverTimestamp,
+        verifySession:() => { if (generation !== epoch) throw Error('ログイン状態が変わりました。'); },
+        merge:async (doc, remote) => {
+          if (memory?.revision === doc.revision && !same(local, remote)) return {data:local};
+          const choice = pending?.revision === doc.revision && same(pending.local, local) ? preference : undefined;
+          const candidate = memory ? local : {...local, topics:asMap(Object.entries(local.topics).filter(([id, topic]) =>
+            Object.hasOwn(local.progress, id) || same(topic, remote.topics[id]) || !window.KnowledgeStudio?.isDefaultTopic(topic)))};
+          const merged = await reconcile(memory?.base, candidate, remote, choice);
+          return choice ? {data:merged.data} : merged;
         }
-        let data = local;
-        if (doc) {
-          const chosen = pending?.revision === doc.revision && same(pending.local, local) ? preference : undefined;
-          const parts = await Promise.all(Array.from({length:doc.parts}, (_, index) => transaction.get(part(index))));
-          const texts = parts.map(chunk => chunk.data()?.text);
-          if (texts.some(text => typeof text !== 'string')) throw Error('クラウドの一部が読み取れません。');
-          const payload = texts.join('');
-          if (encoder.encode(payload).length !== doc.bytes) throw Error('クラウドデータのサイズが一致しません。');
-          const remote = JSON.parse(payload);
-          if (!validSnapshot(remote)) throw Error('クラウドデータの形式を確認できません。');
-          if (memory?.revision === doc.revision && !same(local, remote)) {
-            // The common ancestor is the current remote document.
-            data = local;
-          } else {
-            const candidate = memory ? local : {...local, topics:asMap(Object.entries(local.topics).filter(([id, topic]) =>
-              Object.hasOwn(local.progress, id) || same(topic, remote.topics[id]) || !window.KnowledgeStudio?.isDefaultTopic(topic)))};
-            const merged = await reconcile(memory?.base, candidate, remote, chosen);
-            if (merged.conflicts.length && !chosen) return {revision:doc.revision, conflicts:merged.conflicts};
-            data = merged.data;
-          }
-          if (same(data, remote)) return {data, revision:doc.revision};
-        }
-        if (generation !== epoch) throw Error('ログイン状態が変わりました。');
-        const {parts, bytes} = splitPayload(JSON.stringify(data));
-        const revision = crypto.randomUUID();
-        parts.forEach((text, index) => transaction.set(part(index), {text}));
-        for (let index = parts.length; index < (doc?.parts || 0); index++) transaction.delete(part(index));
-        transaction.set(ref, {schema:1, revision, parts:parts.length, bytes, updatedAt:service.serverTimestamp()});
-        return {data, revision};
-      });
+      }));
       if (generation !== epoch) return;
       lastRevision = result.revision;
       if (result.conflicts) {
@@ -297,6 +322,30 @@ if (typeof document !== 'undefined') {
     finally { password.value = ''; button.disabled = false; }
   });
 
+  async function downloadLegacy() {
+    if (!user) return;
+    const generation = epoch;
+    const ref = service.doc(service.db, 'users', user.uid, 'learningApps', scope);
+    const part = i => service.doc(ref, 'chunks', String(i));
+    const legacy = await service.runTransaction(service.db, async transaction => {
+      const archive = (await transaction.get(part(archiveIndex))).data()?.text;
+      if (archive) return (await readCloudPayload(transaction, part, JSON.parse(archive), archiveStart)).data;
+      const meta = (await transaction.get(ref)).data();
+      return meta ? (await readCloudPayload(transaction, part, meta)).data : null;
+    });
+    if (generation !== epoch) return;
+    if (!validSnapshot(legacy, 1)) return tell('旧版のクラウドバックアップはありません。');
+    const file = {
+      schema:'uscpa-knowledge-lab-backup',version:1,topics:Object.values(legacy.topics),
+      progress:legacy.progress,notes:Object.values(legacy.notes)
+    };
+    const link = document.createElement('a');
+    link.href = URL.createObjectURL(new Blob([JSON.stringify(file,null,2)], {type:'application/json'}));
+    link.download = 'uscpa-lab-before-2027-cloud.json';
+    link.click();
+    setTimeout(() => URL.revokeObjectURL(link.href), 5000);
+  }
+
   panel.addEventListener('click', async event => {
     const action = event.target.closest('[data-cloud]')?.dataset.cloud;
     try {
@@ -304,7 +353,8 @@ if (typeof document !== 'undefined') {
         localStorage.removeItem(activeKey);
         monitor(null);
         await service.signOut(service.auth);
-      } else if (action) await sync(action === 'sync' ? undefined : action);
+      } else if (action === 'legacy') await downloadLegacy();
+      else if (action) await sync(action === 'sync' ? undefined : action);
     } catch (error) { fail(error); }
   });
 

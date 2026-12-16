@@ -113,3 +113,10 @@ h1{font-size:23px}h2{font-size:17px}.headline{margin-bottom:14px}time{font-size:
 .intake-catalog li{margin-block:8px;overflow-wrap:anywhere}
 .intake-catalog li p{margin:3px 0}
 .intake [data-field="review"]{scroll-margin-top:90px}
+
+.practice-answer{margin-top:18px;padding:14px;border-radius:10px;border:1px solid var(--line)}
+.practice-answer summary{cursor:pointer;font-weight:700}
+.practice-answer dl{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px 12px;overflow-wrap:anywhere}
+.practice-answer dd{margin:0;font-weight:650}
+.detail-tabs{scroll-margin-top:90px;overflow-x:auto}
+.detail-tabs .tab{white-space:nowrap}

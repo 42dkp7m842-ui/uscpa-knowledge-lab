@@ -1,5 +1,5 @@
-const cacheName='uscpa-knowledge-shell-v4.2-research-intake';
-const assets=["course.js","studio.css?v=4.2","studio.js?v=4.2","research-catalog.js?v=4.2","intake.js?v=4.2","knowledge-sync.mjs?v=4.1","range.svg","apple-touch-icon.png","icon-192.png","icon-512.png",'return-nav.js','./','./index.html','./mistake-notes.html','./mistake-notes.js','./manifest.webmanifest','./mark.svg'];
+const cacheName='uscpa-knowledge-shell-v5-exam-2027';
+const assets=["exam-course.js?v=5","studio.css?v=5","studio.js?v=5","research-catalog.js?v=5","intake.js?v=5","knowledge-sync.mjs?v=5","range.svg","apple-touch-icon.png","icon-192.png","icon-512.png",'return-nav.js','./','./index.html','./mistake-notes.html','./mistake-notes.js','./manifest.webmanifest','./mark.svg'];
 const urls=new Set(assets.map(v=>new URL(v,self.registration.scope).href));
 self.addEventListener('install',e=>e.waitUntil(caches.open(cacheName).then(c=>c.addAll(assets.map(path=>new Request(new URL(path,self.registration.scope),{cache:'reload'})))).then(()=>self.skipWaiting())));
 self.addEventListener('activate',e=>e.waitUntil(caches.keys().then(keys=>Promise.all(keys.filter(k=>k.startsWith('uscpa-knowledge-shell-')&&k!==cacheName).map(k=>caches.delete(k)))).then(()=>self.clients.claim())));
