@@ -12,6 +12,12 @@
   const LEGACY_NOTES_KEY = 'uscpa-knowledge-mistakes-v1';
   const PREVIEW_KEY = 'knowledge-topic-preview-2027';
   const courseOrder = new Map(course.map((topic,index) => [topic.id,index]));
+  const blueprintWeights = {
+    FAR:[['財務報告','30〜40%'],['主な貸借対照表科目','30〜40%'],['特定取引','25〜35%']],
+    REG:[['倫理・職業責任・連邦税務手続','10〜20%'],['商法','15〜25%'],['財産取引','5〜15%'],['個人課税','22〜32%'],['事業体課税','23〜33%']],
+    TCP:[['個人の税務・資産計画','30〜40%'],['事業体の税務','30〜40%'],['事業体の税務計画','10〜20%'],['資産処分','10〜20%']],
+    AUD:[['倫理・職業責任・一般原則','15〜25%'],['リスク評価と監査計画','25〜35%'],['監査手続と証拠','30〜40%'],['結論と報告','10〜20%']]
+  };
   const SUBJECTS = ['FAR', 'REG', 'TCP', 'AUD'];
   const SUBJECT_NAMES = {FAR:'財務会計', REG:'税法・商法', AUD:'監査', TCP:'税務・プランニング'};
   const ICON_PATHS = {
@@ -81,7 +87,7 @@
       source:getText(raw,'source','ユーザー追加') || 'ユーザー追加', research:normalizeResearch(raw.research ?? matched?.research)
     };
   }
-  function initialDb() { return {version:1,topics:course.map(t=>normalizeTopic(t)),progress:{},settings:{createdAt:new Date().toISOString()}}; }
+  function initialDb() { return {version:1,topics:course.map(t=>normalizeTopic(t)),progress:{},settings:{createdAt:new Date().toISOString(),examEdition:2}}; }
   let storeFailure = false;
   function loadDb() {
     try {
@@ -94,6 +100,17 @@
     } catch(e) { storeFailure=true; return initialDb(); }
   }
   let db=loadDb();const readFailed=storeFailure;
+  const upgradeNeeded = !db.settings.examEdition;
+  if (upgradeNeeded && !readFailed) {
+    const interests = {...db.progress};
+    try {
+      for (const note of JSON.parse(localStorage.getItem(NOTES_KEY) || '[]')) {
+        if (note.id === 'exam27-consolidation') interests[note.id] ??= {};
+      }
+    } catch { /* Local notes are kept separately. */ }
+    db.topics = window.upgradeKnowledgeCourse(db.topics,interests).map(topic=>normalizeTopic(topic));
+    db.settings.examEdition=2;
+  }
   const state={view:'home',subject:'ALL',status:'ALL',search:'',detailId:null,detailTab:'explain',detailQuizIndex:0,detailQuizAnswer:null, quiz:null,quizSubject:'ALL',quizMode:'due',modal:null};
   const root=document.getElementById('app');
   function saveDb(notifySync = true) {
@@ -255,7 +272,12 @@ function memo(b){
 
   function filterTopics(){let items=db.topics.filter(t=>state.subject==='ALL'||t.subject===state.subject);if(state.status==='favorite')items=items.filter(t=>prog(t.id).favorite);else if(state.status==='due')items=items.filter(t=>isDue(t.id));else if(state.status!=='ALL')items=items.filter(t=>studyStatus(t.id)===state.status);const q=state.search.trim().toLocaleLowerCase();if(q)items=items.filter(t=>[t.title,t.english,t.area,t.summary,t.tags.join(' '),t.subject].join(' ').toLocaleLowerCase().includes(q));return items.sort((a,b)=>SUBJECTS.indexOf(a.subject)-SUBJECTS.indexOf(b.subject)||(courseOrder.get(a.id)??Infinity)-(courseOrder.get(b.id)??Infinity)||a.area.localeCompare(b.area,'ja')||a.title.localeCompare(b.title,'ja'));}
   function topicCard(t){const p=prog(t.id);return `<article class="topic-card"><button class="topic-open" data-action="detail" data-id="${esc(t.id)}"><div class="meta-pills"><span class="tag tag-${t.subject}">${t.subject}</span><span class="tag tag-muted">${esc(t.area)}</span>${isDue(t.id)?'<span class="tag tag-red">期限到来</span>':''}</div><h3>${esc(t.title)}</h3><div class="en">${esc(t.english||'')}</div><p>${esc(t.summary||'要点を追加してカスタマイズしましょう。')}</p></button><div class="foot">${statusTag(studyStatus(t.id))}<div class="toolbar"><span class="tiny muted">${deck(t).length} 問</span><button class="icon-btn ${p.favorite?'on':''}" data-action="favorite" data-id="${esc(t.id)}" title="お気に入り" aria-label="お気に入りを切り替え">${icon('star')}</button></div></div></article>`;}
-  function library(){return `<div class="filters" role="group" aria-label="科目">${['ALL',...SUBJECTS].map(s=>`<button class="chip ${state.subject===s?'active':''}" data-action="filter-subject" data-subject="${s}">${s==='ALL'?'すべて':s}</button>`).join('')}</div><div class="searchline"><div class="searchbox">${icon('search')}<input id="topic-search" class="field" type="search" placeholder="論点・英語・キーワードで検索" value="${esc(state.search)}" autocomplete="off" aria-label="論点検索"></div><button class="btn btn-primary" data-action="intake">${icon('plus')}<span>追加</span></button></div><div class="filters" role="group" aria-label="学習ステータス">${[['ALL','全件'],['new','未学習'],['learning','学習中'],['review','要復習'],['mastered','定着済み'],['due','復習期限'],['favorite','★ お気に入り']].map(([k,v])=>`<button class="chip ${state.status===k?'active':''}" data-action="filter-status" data-status="${k}">${v}</button>`).join('')}</div><div id="library-results">${libraryResults()}</div>`;}
+  function examWeights() {
+    const weights=blueprintWeights[state.subject];
+    if(!weights)return '';
+    return `<details class="card pad-card exam-weights"><summary>${state.subject}の出題ウェイト・2027年</summary><dl>${weights.map(([area,weight])=>`<dt>${area}</dt><dd>${weight}</dd>`).join('')}</dl><a href="https://www.aicpa-cima.com/resources/article/learn-what-is-tested-on-the-cpa-exam" target="_blank" rel="noopener noreferrer">AICPAの公式出題範囲 ↗</a></details>`;
+  }
+  function library(){return `${examWeights()}<div class="filters" role="group" aria-label="科目">${['ALL',...SUBJECTS].map(s=>`<button class="chip ${state.subject===s?'active':''}" data-action="filter-subject" data-subject="${s}">${s==='ALL'?'すべて':s}</button>`).join('')}</div><div class="searchline"><div class="searchbox">${icon('search')}<input id="topic-search" class="field" type="search" placeholder="論点・英語・キーワードで検索" value="${esc(state.search)}" autocomplete="off" aria-label="論点検索"></div><button class="btn btn-primary" data-action="intake">${icon('plus')}<span>追加</span></button></div><div class="filters" role="group" aria-label="学習ステータス">${[['ALL','全件'],['new','未学習'],['learning','学習中'],['review','要復習'],['mastered','定着済み'],['due','復習期限'],['favorite','★ お気に入り']].map(([k,v])=>`<button class="chip ${state.status===k?'active':''}" data-action="filter-status" data-status="${k}">${v}</button>`).join('')}</div><div id="library-results">${libraryResults()}</div>`;}
   function libraryResults(){const items=filterTopics();return `<div class="list-meta"><span>${items.length} 件の論点</span><span>タップで解説・比較・演習</span></div>${items.length?`<div class="topic-list">${items.map(topicCard).join('')}</div>`:`<div class="card empty">${icon('search',32)}<h3>該当する論点がありません</h3><p class="small">検索条件を変えるか、新しい論点を登録してください。</p><button class="btn btn-primary mt-3" data-action="add">${icon('plus')} 論点を追加</button></div>`}`;}
   function renderLibraryResults(){const box=document.getElementById('library-results');if(box)box.innerHTML=libraryResults();}
   function detail(){const t=db.topics.find(x=>x.id===state.detailId);if(!t)return `<div class="card empty">論点が見つかりません。</div>`;const p=prog(t.id);return `<button class="detail-back" data-action="nav" data-view="library">${icon('back')} 論点一覧へ戻る</button><section class="card detail-head"><div class="meta-pills"><span class="tag tag-${t.subject}">${t.subject}</span><span class="tag tag-muted">${esc(t.area)}</span>${isDue(t.id)?'<span class="tag tag-red">復習期限</span>':''}</div><h1>${esc(t.title)}</h1><p class="en">${esc(t.english)}</p><div class="detail-head-actions"><button class="btn btn-sm" data-action="intake-topic" data-id="${esc(t.id)}">調べて補足</button>${statusTag(studyStatus(t.id))}<button class="btn btn-sm" data-action="favorite" data-id="${esc(t.id)}">${icon('star')} ${p.favorite?'お気に入り中':'お気に入り'}</button><button class="btn btn-sm" data-action="set-status" data-id="${esc(t.id)}" data-status="learning">学習中</button><button class="btn btn-sm" data-action="set-status" data-id="${esc(t.id)}" data-status="review">要復習</button><button class="btn btn-sm" data-action="set-status" data-id="${esc(t.id)}" data-status="mastered">手動で定着</button><button class="btn btn-sm" data-action="edit" data-id="${esc(t.id)}">編集</button></div></section><div class="detail-tabs" role="tablist" aria-label="論点の表示切り替え">${[['explain','理解・要点'],['compare','比較・注意点'],...(t.practice.length ? [['practice','実践演習']] : []),['quiz','定着テスト']].map(([k,v])=>`<button role="tab" aria-selected="${state.detailTab===k}" class="tab ${state.detailTab===k?'active':''}" data-action="${k==='quiz'?'test':'detail-tab'}" data-id="${esc(t.id)}" data-tab="${k}">${v}</button>`).join('')}</div>${state.detailTab==='explain'?detailExplain(t)+detailResearch(t):state.detailTab==='compare'?detailCompare(t):state.detailTab==='practice'?detailPractice(t):''}<p class="small muted" style="padding:4px 2px">出典・メモ：${esc(t.source)}。税法や監査基準等の改訂は学習教材で確認してください。</p><a class="btn" href="./mistake-notes.html#${encodeURIComponent(t.id)}">関連論点・仕訳・演習ノート ↗</a>`;}
@@ -531,6 +553,6 @@ function refreshSyncedData() {
 }
 window.addEventListener('knowledge-remote', event => {if (event.detail.dbChanged) refreshSyncedData();});
 window.addEventListener('storage', event => {if (event.key === STORAGE_KEY && event.newValue) refreshSyncedData();});
-if (!readFailed && !localStorage.getItem(STORAGE_KEY)) saveDb(false);
+if (!readFailed && (upgradeNeeded || !localStorage.getItem(STORAGE_KEY))) saveDb(false);
 render();
 })();

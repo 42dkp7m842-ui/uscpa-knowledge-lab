@@ -11,7 +11,7 @@ const notesKey = 'uscpa-knowledge-mistakes-2027';
 const baseKey = 'uscpa-knowledge-sync-base-2027';
 const activeKey = 'uscpa-knowledge-sync-enabled';
 const scope = 'knowledge';
-const version = 2;
+const version = 3;
 const archiveStart = 20;
 const archiveIndex = 39;
 const chunkBytes = 300000;
@@ -131,7 +131,7 @@ async function readCloudPayload(transaction, part, meta, start = 0) {
   return {payload, data:JSON.parse(payload)};
 }
 
-export async function updateEdition(transaction, ref, part, {local, merge, revision, timestamp, verifySession}) {
+export async function updateEdition(transaction, ref, part, {local, merge, upgrade, revision, timestamp, verifySession}) {
   const doc = (await transaction.get(ref)).data();
   let data = local;
   let archive;
@@ -141,8 +141,10 @@ export async function updateEdition(transaction, ref, part, {local, merge, revis
     if (validSnapshot(remote.data, 1)) {
       archive = splitPayload(remote.payload);
     } else {
-      if (!validSnapshot(remote.data) || doc.parts >= archiveStart) throw Error('クラウドデータの形式を確認できません。');
-      const merged = await merge(doc, remote.data);
+      if (doc.parts >= archiveStart) throw Error('クラウドデータの形式を確認できません。');
+      const interim = validSnapshot(remote.data, 2);
+      if (!interim && !validSnapshot(remote.data)) throw Error('クラウドデータの形式を確認できません。');
+      const merged = await merge(doc, interim ? upgrade(remote.data) : remote.data);
       if (merged.conflicts?.length) return {revision:doc.revision, conflicts:merged.conflicts};
       data = merged.data;
       if (same(data, remote.data)) return {data, revision:doc.revision};
@@ -260,6 +262,12 @@ if (typeof document !== 'undefined') {
       const memory = JSON.parse(localStorage.getItem(baseKey) || 'null');
       const result = await service.runTransaction(service.db, transaction => updateEdition(transaction, ref, part, {
         local, revision:crypto.randomUUID(), timestamp:service.serverTimestamp,
+        upgrade:remote=>{
+          const interests = {...remote.progress};
+          for (const note of Object.values(remote.notes)) if (safeId(note.id)) interests[note.id] ??= {};
+          const topics = window.upgradeKnowledgeCourse(Object.values(remote.topics),interests);
+          return {...remote,version,topics:asMap(topics.map(topic=>[topic.id,Object.hasOwn(remote.topics,topic.id) ? topic : local.topics[topic.id] ?? topic]))};
+        },
         verifySession:() => { if (generation !== epoch) throw Error('ログイン状態が変わりました。'); },
         merge:async (doc, remote) => {
           if (memory?.revision === doc.revision && !same(local, remote)) return {data:local};

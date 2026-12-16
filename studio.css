@@ -120,3 +120,6 @@ h1{font-size:23px}h2{font-size:17px}.headline{margin-bottom:14px}time{font-size:
 .practice-answer dd{margin:0;font-weight:650}
 .detail-tabs{scroll-margin-top:90px;overflow-x:auto}
 .detail-tabs .tab{white-space:nowrap}
+.exam-weights{margin-bottom:14px}
+.exam-weights dl{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:5px 14px}
+.exam-weights dd{margin:0;font-weight:650}
