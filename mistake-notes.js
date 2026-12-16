@@ -1,4 +1,5 @@
 (() => {
+ const selected=decodeURIComponent(location.hash.slice(1));if(selected&&topics.some(t=>t.id===selected)){$("topic").value=selected;show()}
  const words=read('uscpa-wordlab-v1')?.words||[];
  const norm=v=>String(v||'').normalize('NFKC').trim().toLowerCase();
  let exercises=[];
