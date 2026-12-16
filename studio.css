@@ -88,3 +88,22 @@ h1{font-size:23px}h2{font-size:17px}.headline{margin-bottom:14px}time{font-size:
 .field{font-size:16px}.resources{gap:0}.tab{padding:10px 8px;font-size:12px}
 }
 @media(max-width:370px){.wordmark{font-size:15px}.actions .plain{width:26px}.gold,.glass{padding:0 9px}.focus{padding:19px 12px}}
+
+.intake{display:grid;gap:16px}
+.intake [hidden],.cloud-settings [hidden]{display:none!important}
+.intake fieldset{border:1px solid var(--line);padding:12px 14px;margin:0 0 16px;border-radius:10px}
+.intake fieldset label{display:inline-block;margin:3px 18px 3px 0}
+.intake label,.cloud-login label{display:block;font-size:.9rem;font-weight:600}
+.intake .field,.cloud-login .field{margin:5px 0 8px}
+.intake-item{padding:14px 0;border-top:1px solid var(--line);overflow-wrap:anywhere}
+.intake-item p,.intake-item ul,.intake-references ul{margin:8px 0}
+.intake-item input,.intake fieldset input{accent-color:#347963}
+.intake-item a,.intake-references a{text-decoration:underline;text-underline-offset:3px}
+.intake label.btn{position:relative;overflow:hidden;display:inline-flex}
+.intake label.btn input{position:absolute;inset:0;width:100%;opacity:0;cursor:pointer}
+.intake label.btn:focus-within{outline:2px solid var(--blue);outline-offset:2px}
+.cloud-login{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));align-items:end;gap:8px 14px}
+.cloud-login button{justify-self:start}
+.cloud-settings{margin-bottom:16px}
+.cloud-settings .cloud-conflict{margin-top:8px}
+@media(max-width:620px){.cloud-login{grid-template-columns:1fr}.intake fieldset label{margin-right:9px}}
