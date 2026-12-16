@@ -396,7 +396,23 @@ function memo(b){
     toast(`登録しました。新規${added}件、補足${updated}件。`);
   }
 
-  const intake = window.KnowledgeIntake.mount({esc, preview:previewResearch, commit:commitResearch});
+  let intake = window.KnowledgeIntake?.mount({esc, preview:previewResearch, commit:commitResearch});
+  async function openIntake(topic) {
+    try {
+      if (!intake) {
+        const script = document.createElement('script');
+        script.src = './intake.js?v=4.1';
+        await new Promise((resolve, reject) => {
+          script.onload = resolve;
+          script.onerror = () => reject(Error('取り込み画面を読み込めません。通信を確認してください。'));
+          document.head.append(script);
+        });
+        intake = window.KnowledgeIntake.mount({esc, preview:previewResearch, commit:commitResearch});
+      }
+      intake.open(topic?.subject || state.subject, topic);
+      navigate('intake');
+    } catch (error) { toast(error.message, true); }
+  }
   function intakePage() {
     return '<div class="toolbar mb-3"><button class="btn" data-action="add">手入力で追加</button><button class="btn" data-action="nav" data-view="data">クラウド・バックアップ</button></div><div id="knowledge-intake-slot"></div>';
   }
@@ -409,7 +425,7 @@ function render(){
  const views={home,library,detail,review,insights,data:dataPage,intake:intakePage}
  const heading={library:'論点一覧',review:state.quiz?'':'定着テスト',insights:'学習分析',data:'教材とデータ管理',intake:'教材・論点を追加'}[state.view]
  root.innerHTML=mast()+`<main class="content">${storeFailure?'<div class="storage-alert">保存できません。元のデータを保護しています。管理からバックアップを保存してください。</div>':''}${heading?'<h1>'+heading+'</h1>':''}${state.view==='data'?guide():''}${views[state.view]()}${state.view==='review'&&!state.quiz?toolsPanel():''}</main>${modalForm()}`
- document.getElementById('knowledge-intake-slot')?.append(intake.region);
+ document.getElementById('knowledge-intake-slot')?.append(intake?.region || document.createTextNode(''));
  window.dispatchEvent(new Event('knowledge-render'));
 }
 function guide(){return `<details class="card pad-card"><summary>使い方と教材について　／　Knowledge Lab 3.0</summary>
@@ -427,8 +443,8 @@ root.addEventListener('click',e=>{
   root.addEventListener('click',e=>{if(e.target.closest('a[href^="./mistake-notes.html"]'))try{sessionStorage.setItem('knowledge-topic-preview',JSON.stringify(db.topics))}catch{}});
   root.addEventListener('click', e=>{const b=e.target.closest('[data-action]');if(!b)return;const a=b.dataset.action;const id=b.dataset.id;switch(a){
     case 'nav':navigate(b.dataset.view);break;
-    case 'intake':intake.open(state.subject);navigate('intake');break;
-    case 'intake-topic':{const topic=get(id);if(topic){intake.open(topic.subject,topic);navigate('intake');}break;}
+    case 'intake':openIntake();break;
+    case 'intake-topic':{const topic=get(id);if(topic)openIntake(topic);break;}
     case 'subject':state.subject=b.dataset.subject;state.status='ALL';state.search='';navigate('library');break;
     case 'filter-subject':state.subject=b.dataset.subject;render();break;
     case 'filter-status':state.status=b.dataset.status;render();break;
