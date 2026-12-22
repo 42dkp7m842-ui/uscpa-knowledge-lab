@@ -273,7 +273,7 @@ if (typeof document !== 'undefined') {
           if (memory?.revision === doc.revision && !same(local, remote)) return {data:local};
           const choice = pending?.revision === doc.revision && same(pending.local, local) ? preference : undefined;
           const candidate = memory ? local : {...local, topics:asMap(Object.entries(local.topics).filter(([id, topic]) =>
-            Object.hasOwn(local.progress, id) || same(topic, remote.topics[id]) || !window.KnowledgeStudio?.isDefaultTopic(topic)))};
+            (id === 'exam27-bonds-jp-us' && !Object.hasOwn(remote.topics, id)) || Object.hasOwn(local.progress, id) || same(topic, remote.topics[id]) || !window.KnowledgeStudio?.isDefaultTopic(topic)))};
           const merged = await reconcile(memory?.base, candidate, remote, choice);
           return choice ? {data:merged.data} : merged;
         }
