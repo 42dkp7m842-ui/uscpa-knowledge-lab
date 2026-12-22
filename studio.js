@@ -87,7 +87,7 @@
       source:getText(raw,'source','ユーザー追加') || 'ユーザー追加', research:normalizeResearch(raw.research ?? matched?.research)
     };
   }
-  function initialDb() { return {version:1,topics:course.map(t=>normalizeTopic(t)),progress:{},settings:{createdAt:new Date().toISOString(),examEdition:2}}; }
+  function initialDb() { return {version:1,topics:course.map(t=>normalizeTopic(t)),progress:{},settings:{createdAt:new Date().toISOString(),examEdition:3}}; }
   let storeFailure = false;
   function loadDb() {
     try {
@@ -101,6 +101,7 @@
   }
   let db=loadDb();const readFailed=storeFailure;
   const upgradeNeeded = !db.settings.examEdition;
+  const supplementNeeded = Number(db.settings.examEdition || 0) < 3;
   if (upgradeNeeded && !readFailed) {
     const interests = {...db.progress};
     try {
@@ -110,6 +111,11 @@
     } catch { /* Local notes are kept separately. */ }
     db.topics = window.upgradeKnowledgeCourse(db.topics,interests).map(topic=>normalizeTopic(topic));
     db.settings.examEdition=2;
+  }
+  if (supplementNeeded && !readFailed) {
+    const supplemental = course.find(t=>t.id==='exam27-bonds-jp-us');
+    if (supplemental && !db.topics.some(t=>t.id===supplemental.id)) db.topics.push(normalizeTopic(supplemental));
+    db.settings.examEdition=3;
   }
   const state={view:'home',subject:'ALL',status:'ALL',search:'',detailId:null,detailTab:'explain',detailQuizIndex:0,detailQuizAnswer:null, quiz:null,quizSubject:'ALL',quizMode:'due',modal:null};
   const root=document.getElementById('app');
@@ -553,6 +559,6 @@ function refreshSyncedData() {
 }
 window.addEventListener('knowledge-remote', event => {if (event.detail.dbChanged) refreshSyncedData();});
 window.addEventListener('storage', event => {if (event.key === STORAGE_KEY && event.newValue) refreshSyncedData();});
-if (!readFailed && (upgradeNeeded || !localStorage.getItem(STORAGE_KEY))) saveDb(false);
+if (!readFailed && (upgradeNeeded || supplementNeeded || !localStorage.getItem(STORAGE_KEY))) saveDb(false);
 render();
 })();

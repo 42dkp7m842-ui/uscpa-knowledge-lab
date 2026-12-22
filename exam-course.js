@@ -84,6 +84,33 @@
     ['額面100,000、期首簿価104,000、表面6%、実効5%、年1回。期末簿価は？','103,200','104,800','105,200','98,000','費用5,200－現金6,000＝−800を期首簿価に加える。'],
     ['額面200,000、表面4%、実効年6%を半年ごと3%で扱う。半年ごと利払、期首簿価190,000。1回目の利息を計算し、2回目の直前簿価も求める。','費用5,700、現金4,000、割引償却1,700。次の期首簿価191,700。',['利息費用','5,700'],['次の期首簿価','191,700']]);
 
+  topic('FAR','bonds-jp-us','負債','社債の日米比較｜Discount・Premium・定額法','Bonds: Discount, Premium and Straight-Line vs Effective Interest',['ASC 835','社債','日本基準','Discount','Premium','割引発行','打歩発行','Straight-line','定額法','Coupon rate'],
+    [asc('835-30-35, 45','実効金利法による償却と負債の純額表示。'),{title:'ASBJ · 企業会計基準第10号 金融商品に関する会計基準',url:'https://www.asb-j.jp/jp/accounting_standards/y2006/2006-0811-2.html',scope:'日本基準の社債の償却原価への移行。'},{title:'EY · Issuer’s accounting for debt and equity financings',url:'https://www.ey.com/content/dam/ey-unified-site/ey-com/en-us/technical/accountinglink/documents/ey-frd13740-211us-09-26-2024-v2.pdf',scope:'ASC 835-30、債務の割引・プレミアムと実効金利法。'}],
+    ['発行者側の通常の社債。日本基準の典型的な仕訳は発行価額で社債を計上し、US GAAPの典型的な仕訳は額面のBonds Payableと別のDiscount（控除勘定）またはPremium（加算勘定）を記録する。割引は純簿価が増え、打歩は純簿価が減る。いずれも満期直前に額面に一致する。',
+     '同じ償却方法・条件なら経済的実態、利息費用、B/S純額は同じ。日本基準と米国基準の違いはここでは典型的な勘定管理であり、米国基準が特定の勘定名や別勘定での記帳を強制するわけではない。Discount/Premiumを独立した資産・負債として表示しない。発行費用等は考慮しない。',
+     ['発行価額＜額面ならDiscount（借方残高）、発行価額＞額面ならPremium（貸方残高）。','現金利息＝額面×期間Coupon rate（表面利率）。','Effective interest method：期首純簿価×期間Effective rate（実効利率）で利息費用を計算し、現金利息との差を償却する。','Straight-line method：当初割引額または打歩額÷全償却期間数で毎期の償却額を固定する。現金利息はCoupon rateを使い、各期の利息費用の計算にEffective rateは使わない。','割引はUSではDiscountを貸記して減らし、日本では社債を貸記して増やす。打歩はUSではPremiumを借記して減らし、日本では社債を借記して減らす。','満期時に残った純簿価＝額面を確認し、Dr Bonds Payable / Cr Cash（日本：社債／現金）で償還する。'],
+     '純簿価＝Face value − Unamortized discount ＋ Unamortized premium。\n実効金利法：Interest expense＝期首純簿価×期間Effective rate。\n定額法：償却額＝当初DiscountまたはPremium÷利払期間数（均等期間）。\n割引：Interest expense＝Cash interest＋償却額。\n打歩：Interest expense＝Cash interest−償却額。',
+     ['割引発行と打歩発行','割引：利息費用＞現金利息、簿価上昇。打歩：利息費用＜現金利息、簿価低下。'],
+     'FARでは原則として実効金利法。米国基準で定額法は実効金利法との差が重要でない場合に認められる。定額法の各期のInterest expenseに実効利率を掛けないが、発行価格の現在価値算定には市場利率を使うことがある。表面利率を帳簿価額に掛けない。Discountは資産ではない。',
+     '定額法の比較例：額面100,000、年5%クーポン、5年、年1回利払。発行96,000（割引4,000）または104,000（打歩4,000）とする。毎年の現金利息5,000、償却800。割引：利息費用5,800、USはDr Interest expense 5,800 / Cr Cash 5,000 / Cr Discount 800、日本は借方 社債利息5,800／貸方 現金5,000・社債800。打歩：利息費用4,200、USはDr Interest expense 4,200 / Dr Premium 800 / Cr Cash 5,000、日本は借方 社債利息4,200・社債800／貸方 現金5,000。純簿価は割引96,000→96,800→97,600→98,400→99,200→100,000、打歩104,000→103,200→102,400→101,600→100,800→100,000。満期は双方100,000。'],
+    ['USの割引発行で、利息費用が現金利息を上回る場合に償却をどう記帳する？','Discount on Bonds Payableを貸記する','Discountを借記する','Premiumを貸記する','Bonds Payableの額面を増やす','Discountは借方残高の負債控除勘定なので、貸記で減少し、純簿価が増加する。'],
+    ['額面100,000、4年、年5%クーポン、発行104,000。定額法による初回利払いと償却を計算。','現金利息5,000、Premium償却1,000、利息費用4,000、期末純簿価103,000。USではDr Interest expense 4,000 / Dr Premium 1,000 / Cr Cash 5,000。日本ではPremiumの代わりに社債を借記する。',['Cash interest','5,000'],['Premium amortization','1,000'],['Interest expense','4,000'],['Carrying value','103,000']]);
+  Object.assign(topics[topics.length-1],{relatedIds:['exam27-bonds'],terms:['Face value（額面）','Bonds Payable（社債）','Discount on Bonds Payable（社債割引・負債控除）','Premium on Bonds Payable（社債プレミアム・負債加算）','Coupon rate（表面利率）','Effective rate（実効利率）','Straight-line method（定額法）']});
+  topics[topics.length-1].comparisons.push(
+    {label:'発行時：割引 96,000／額面100,000',detail:'日本：借方 現金96,000／貸方 社債96,000。US：Dr Cash 96,000 / Dr Discount 4,000 / Cr Bonds Payable 100,000。純負債96,000。'},
+    {label:'発行時：打歩 104,000／額面100,000',detail:'日本：借方 現金104,000／貸方 社債104,000。US：Dr Cash 104,000 / Cr Bonds Payable 100,000 / Cr Premium 4,000。純負債104,000。'},
+    {label:'実効金利法 vs 定額法',detail:'どちらも現金利息は額面×Coupon rate。実効金利法は期首純簿価×Effective rate＝費用。定額法は発行差額を期間数で割り、クーポンに加減するため各期費用の算定ではEffective rateを使わない。'}
+  );
+  topics[topics.length-1].questions.push(
+    {prompt:'定額法の各期利息費用の算定方法は？',options:['額面×Coupon rateに一定の償却額を加減する','期首純簿価×Effective rate','額面×Effective rate','期首純簿価×Coupon rate'],correctIndex:0,explanation:'現金利息は額面×Coupon rate。発行差額を全期間数で割り、現金利息に加減する。実効利率は各期費用の計算に使わない。'},
+    {prompt:'額面100,000、発行104,000、年5%クーポン、5年、年1回利払。定額法で初回の利息費用は？',options:['4,200','5,800','5,000','5,200'],correctIndex:0,explanation:'打歩4,000÷5＝800。現金利息5,000−800＝4,200。Premiumは借記で減額。'},
+    {prompt:'額面100,000、期首純簿価96,000、表面5%、実効6%、年1回。実効金利法の割引償却額は？',options:['760','1,000','800','5,760'],correctIndex:0,explanation:'利息費用96,000×6%＝5,760、現金利息100,000×5%＝5,000。差額760をDiscountの貸記で償却する。'},
+    {prompt:'額面100,000でPremium残高3,200のB/S上の社債負債額は？',options:['103,200','96,800','100,000','3,200'],correctIndex:0,explanation:'額面に未償却Premiumを加算する。Premiumを独立負債として表示するのではない。'}
+  );
+
+  topics[topics.length-1].practice.push({kind:'仕訳',prompt:'額面100,000、発行96,000、5年、年5%クーポン、年1回利払い。定額法を仮定し、日米の発行時および初回利払仕訳を比較。',answer:'発行時：日本は借方 現金96,000／貸方 社債96,000。USはDr Cash 96,000、Dr Discount 4,000 / Cr Bonds Payable 100,000。初回：日本は借方 社債利息5,800／貸方 現金5,000・社債800。USはDr Interest expense 5,800 / Cr Cash 5,000、Cr Discount 800。純簿価96,800。',fields:[{label:'Cash interest',answer:'5,000'},{label:'Discount amortization',answer:'800'},{label:'Interest expense',answer:'5,800'},{label:'Carrying value',answer:'96,800'}]});
+  topics[topics.length-1].practice.push({kind:'計算',prompt:'額面100,000、期首簿価104,000、表面6%、実効5%、年1回。実効金利法のPremium償却と純簿価を求める。',answer:'Cash interest 6,000、Interest expense 5,200、Premium償却800。USはDr Interest expense 5,200、Dr Premium 800 / Cr Cash 6,000。日本はPremiumの代わりに社債を借記。純簿価103,200。',fields:[{label:'Interest expense',answer:'5,200'},{label:'Premium amortization',answer:'800'},{label:'Carrying value',answer:'103,200'}]});
+
   topic('FAR','inventory','棚卸資産','棚卸資産｜カットオフと低価評価','Inventory Cutoff and Subsequent Measurement',['ASC 330','NRV','FIFO','LIFO','FOB'],
     [asc('330-10','棚卸資産の原価法・評価。'),asu('2015-11','ASU%202015-11.pdf','NRV適用範囲とLIFO・小売棚卸法の区別。')],
     ['期末数量は所有権移転条件で判断し、原価法に応じて期末評価する。FIFOなどは通常、取得原価とNRVの低い額。',
@@ -562,7 +589,7 @@
      '売却120、basis72、費用・債務・戻入なしなら総利益率40%。元本30を回収した年の益は12。'],
     ['総利益率25%、当年元本40,000、利息3,000。割賦益は？','10,000','10,750','13,000','3,000','40,000×25%＝10,000。利息3,000は別途認識する。'],
     ['適格売却100、basis60、戻入・販売費・債務なし。販売年の元本回収25、利息2。総利益率と割賦益、利息所得を求める。','総利益40、率40%。元本25×40%＝10を売却益、利息2は別に認識。',['総利益率','40%'],['割賦益','10'],['利息所得','2']]);
-  const v51Ids = new Set(['exam27-eps','exam27-contingency','exam27-independence','exam27-pass-through','exam27-exchanges','exam27-installment']);
+  const v51Ids = new Set(['exam27-bonds-jp-us','exam27-eps','exam27-contingency','exam27-independence','exam27-pass-through','exam27-exchanges','exam27-installment']);
   function upgrade2027(existing, progress) {
     const active = existing.flatMap(item => {
       if (item.id === 'exam27-consolidation') {
