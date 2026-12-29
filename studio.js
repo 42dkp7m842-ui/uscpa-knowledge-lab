@@ -200,7 +200,7 @@ function home(){
  <div class="pair sectionhead"><h2>学習リスト</h2><button class="link" data-action="nav" data-view="library">すべて見る →</button></div>
  <section class="card">${list.slice(0,5).map(row).join('')}</section>${toolsPanel()}`
 }
-function toolsPanel(){return `<div class="resources"><a href="./mistake-notes.html">${icon('edit')} 再発防止ノート・実践演習</a><a href="../uscpa-wordlab/">${icon('book')} USCPA 単語帳 ↗</a></div>`}
+function toolsPanel(){return `<div class="resources"><a href="./mistake-notes.html">${icon('edit')} 再発防止ノート・実践演習</a><a href="../uscpa-wordlab/">${icon('book')} USCPA 単語帳 ↗</a><a href="../uscpa-wordlab/grammar/#live/case">${icon('book')} GRAMMAR LAB · 英文読解 ↗</a></div>`}
 function insights(){
  const sum=k=>all().reduce((s,t)=>s+(Number(stats(t)[k])||0),0)
  const n=sum('attempts'),c=sum('correct')
@@ -496,7 +496,7 @@ function render(){
  document.getElementById('knowledge-intake-slot')?.append(intake?.region || document.createTextNode(''));
  window.dispatchEvent(new Event('knowledge-render'));
 }
-function guide(){return `<details class="card pad-card"><summary>使い方と教材について　／　2027年対策</summary>
+function guide(){return `<details class="card pad-card"><summary>使い方と教材について　／　2027年対策</summary><p><b>2026年12月30日 · v5.3</b>　関連リンクの「GRAMMAR LAB」から設問の英文読解を練習できます。読解は独立した教材・記録で、論点の復習や同期は変わりません。以前の表示が残る場合はオンラインで再読み込みしてください。</p>
 <p>論点を読み、比較で例外を確認し、解説を閉じて理由を説明します。自己採点後、選択問題を解きます。登録した論点も要点があれば説明テストの対象です。「実践演習」は条件を読み、解答欄を埋めてから模範解答と照合します。</p>
 <p>自動判定は初回・翌日以降・その3日後以降の正解で定着。誤答すると翌日に戻ります。定着後も7・14・30日と間隔を広げます。復習日を過ぎても定着表示は次の採点まで維持されます。</p>
 <p>2027年のAICPA Blueprintsを参照し、FAR・REG・TCP・AUDの主要分野から、処理の判断や計算を練習できる論点を収録しています。出題範囲全体は公式Blueprintsで確認できます。税務では設問の対象年と適用規定を確認してください。</p>
