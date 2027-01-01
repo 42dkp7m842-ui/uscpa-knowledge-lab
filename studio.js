@@ -224,6 +224,66 @@ function insights(){
  ${subjects()}<h2 class="sectionhead">苦手な論点 ・ ${trouble.length} 件</h2><section class="card">${trouble.map(row).join('')||'<p class="pad-card">現在、未解消の誤答はありません。</p>'}</section>
  <h2 class="sectionhead">次の復習日</h2><section class="card">${upcoming.map(t=>`<button class="plain schedule" data-action="test" data-id="${esc(t.id)}">${esc(t.title)}<strong>${isDue(t.id)?'復習待ち':dayLabel(stats(t).nextReview)}</strong></button>`).join('')||'<p class="pad-card">テストに答えると予定が入ります。</p>'}</section>${toolsPanel()}`
 }
+let checkpointRevision=null,saveWarning=false;
+function snapshot(){
+ try{return JSON.parse(localStorage.getItem(QuizSession.key))}catch{return null}
+}
+function pending(){
+ const s=snapshot(),z=QuizSession.restore(s,get,deck);
+ return z?{session:z,revision:s.revision}:null;
+}
+function forgetQuiz(){
+ try{localStorage.removeItem(QuizSession.key)}catch{}
+ checkpointRevision=null;
+}
+function canContinue(){
+ if(!state.quiz)return true;
+ if(checkpointRevision!==null&&snapshot()?.revision!==checkpointRevision){
+  toast('別の画面でテストが更新されました。ホームから最新の続きに戻ってください。',true);
+  return false;
+ }
+ return true;
+}
+function checkpoint(){
+ const z=state.quiz;
+ if(!z||!canContinue())return;
+ if(z.i>=z.items.length){forgetQuiz();return}
+ try{
+  const revision=crypto.randomUUID();
+  localStorage.setItem(QuizSession.key,JSON.stringify(QuizSession.capture(z,deck,revision)));
+  checkpointRevision=revision;saveWarning=false;
+ }catch{
+  if(!saveWarning)toast('途中の位置を保存できません。画面を閉じる前にテストを完了してください。',true);
+  saveWarning=true;
+ }
+}
+function resumeTest(){
+ const saved=pending();
+ if(!saved){toast('再開できるテストがありません。教材が変わった場合は新しく始めてください。',true);return}
+ state.quiz=saved.session;checkpointRevision=saved.revision;state.view='review';
+ render();window.scrollTo(0,0);
+}
+function resumeCard(){
+ const z=pending()?.session;
+ if(!z)return '';
+ const total=z.items.length,n=z.i+Number(z.answer!==null),t=z.items[z.i].t;
+ return `<section class="test-return" aria-label="中断したテスト">
+ <div><div class="test-caption">定着テスト　·　${esc(t.subject)}　　${n} / ${total} 問採点済み</div>
+ <h2>${esc(t.title)}</h2>
+ <div class="rail"><i style="width:${n/total*100}%"></i></div>
+ <small>${z.i+1}問目の${z.answer!==null?'採点結果':z.reveal?'解答例':z.response?'下書き':'問題'}から再開</small></div>
+ <div class="test-controls"><button class="btn btn-primary" data-action="resume-test">続きを解く ${icon('arrow')}</button>
+ <button class="link" data-action="discard-test">中断を解除</button></div></section>`
+}
+root.addEventListener('input',e=>{
+ const z=state.quiz,id=e.target.id;
+ if(!z||!['why','response'].includes(id))return;
+ z[id==='why'?'why':'response']=e.target.value;checkpoint();
+});
+window.addEventListener('storage',e=>{
+ if(e.key===QuizSession.key&&!state.quiz&&!state.modal&&['home','review'].includes(state.view))render();
+});
+
 function buildQuiz(){
  const subject=state.quizSubject=document.querySelector('#quiz-subject').value,mode=state.quizMode=document.querySelector('#quiz-mode').value
  const ts=shuffled(all().filter(t=>(subject==='ALL'||subject===t.subject)&&(mode==='due'?isDue(t.id):mode==='weak'?weak(t):true)))
@@ -234,27 +294,29 @@ function buildQuiz(){
 }
 function start(items){
  if(!items.length){toast('対象の問題がありません。科目・モードや論点の要点を確認してください。',true);return}
+ if(pending()&&!window.confirm('別のテストを始めると中断した位置と下書きを置き換えます。採点済みの記録は残ります。開始しますか？'))return
+ checkpointRevision=null
  state.view='review'
  state.quiz={items:items.map(({q,t,key})=>{
   if(!q.options||!course.some(s=>s.id===t.id&&s.questions.some(x=>x.prompt===q.prompt)))return {q,t,key}
   const order=shuffled(q.options.map((_,i)=>i))
   return {t,key,q:{...q,options:order.map(i=>q.options[i]),correctIndex:order.indexOf(q.correctIndex)}}
- }),i:0,wrong:[],answer:null}
+ }),i:0,wrong:[],answer:null};checkpoint()
  render();window.scrollTo(0,0)
 }
 function runningQuiz(){
  const z=state.quiz,total=z.items.length,item=z.items[z.i]
  if(!item)return `<section class="card quiz-shell pad-card"><div class="eyebrow">SESSION REPORT</div><h1>${total-z.wrong.length} / ${total} 問正解</h1><p>${z.wrong.length?'間違えた問題は、解説を閉じてもう一度。':'今回の問題はすべて正解です。次は日を空けて挑戦しましょう。'}</p>${z.wrong.length?'<button class="btn btn-primary" data-action="retry">誤答だけ解き直す</button>':''} <button class="btn" data-action="nav" data-view="home">ホームへ</button><h2 class="sectionhead">復習予定・解説</h2>${[...new Set(z.items.map(x=>x.t))].map(t=>`<button class="plain schedule" data-action="detail" data-id="${esc(t.id)}">${esc(t.title)}<strong>${dayLabel(stats(t).nextReview)}</strong></button>`).join('')}</section>`
  const {t,q,key}=item,done=z.answer!==null
- return `<section class="quiz-shell"><div class="pair"><button class="detail-back" data-action="quit-quiz">← テストを終了</button><b>${z.i+1} / ${total} 問</b></div><div class="rail"><i style="width:${(z.i+Number(done))*100/total}%"></i></div>
+ return `<section class="quiz-shell"><div class="pair"><button class="detail-back" data-action="quit-quiz">← 中断する</button><b>${z.i+1} / ${total} 問</b></div><div class="rail"><i style="width:${(z.i+Number(done))*100/total}%"></i></div>
  <div class="card quiz-card"><div class="eyebrow">${t.subject}　 /　${!q.options?'思い出す・自己採点':'選択問題'}</div><h2>${esc(q.prompt)}</h2>
  ${!q.options?`<textarea class="field" id="response" placeholder="解説を見ず、自分の言葉で説明（口頭でも可）" ${z.reveal?'readonly':''}>${esc(z.response||'')}</textarea>
  ${z.reveal?`<div class="key-take preline">${esc(q.explanation)}</div>${done?'<p>'+(z.answer?'説明できた':'要復習')+'</p>':'<p>解答例の要点を自分で説明できましたか？</p><button class="btn" data-action="grade" data-index="0">まだ曖昧</button> <button class="btn btn-primary" data-action="grade" data-index="1">説明できた</button>'}`:'<button class="btn btn-primary mt-3" data-action="reveal">解答例を見る</button>'}`:quizOptions(q,z.answer,'quiz-answer')}
- ${done?`<div class="pair sectionhead"><span>次回 ${dayLabel(stats(t).nextReview)}</span><button class="btn btn-primary" data-action="quiz-next">${z.i+1===total?'結果を見る':'次の問題へ'} →</button></div>${!z.ok?`<details><summary>つまずいた理由をメモする</summary><textarea class="field" id="why" maxlength="2000" placeholder="次はどこに注目する？"></textarea><button class="btn" data-action="memo">再発防止ノートに保存</button></details>`:''}`:''}</div></section>`
+ ${done?`<div class="pair sectionhead"><span>次回 ${dayLabel(stats(t).nextReview)}</span><button class="btn btn-primary" data-action="quiz-next">${z.i+1===total?'結果を見る':'次の問題へ'} →</button></div>${!z.ok?`<details ${z.why||z.noted?"open":""}><summary>つまずいた理由をメモする</summary><textarea class="field" id="why" maxlength="2000" placeholder="次はどこに注目する？" ${z.noted?"readonly":""}>${esc(z.why||"")}</textarea><button class="btn" data-action="memo" ${z.noted?"disabled":""}>${z.noted?"保存しました":"再発防止ノートに保存"}</button></details>`:''}`:''}</div></section>`
 }
 function answer(a){
  const z=state.quiz
- if(!z||z.answer!==null)return
+ if(!z||z.answer!==null||!canContinue())return
  const item=z.items[z.i],{t,key,q}=item,p=stats(t)
  z.answer=a;z.ok=!q.options?!!a:a===q.correctIndex
  const now=new Date(),day=dayKey(now)
@@ -274,7 +336,7 @@ function answer(a){
   const next=new Date(now);next.setHours(0,0,0,0);next.setDate(next.getDate()+(misses.size?1:[1,3,7,14,30][Math.min(4,(p.rounds||1)-1)]))
   p.nextReview=+next
  }
- db.progress[t.id]=p;saveDb();render()
+ db.progress[t.id]=p;saveDb();checkpoint();render()
  document.querySelector('.quiz-result,.quiz-card .sectionhead')?.scrollIntoView({block:'nearest'})
 }
 function memo(b){
@@ -283,7 +345,7 @@ function memo(b){
  try{
   const key=NOTES_KEY,list=JSON.parse(localStorage.getItem(key)||'[]')
   list.push({entryId:crypto.randomUUID(),id:t.id,title:t.title,date:new Date().toLocaleDateString('sv-SE'),note:q.prompt+'\n'+note,reason:'テスト'})
-  localStorage.setItem(key,JSON.stringify(list));window.dispatchEvent(new Event('knowledge-dirty'));b.disabled=true;b.textContent='保存しました'
+  localStorage.setItem(key,JSON.stringify(list));window.dispatchEvent(new Event('knowledge-dirty'));b.disabled=true;b.textContent='保存しました';z.noted=true;z.why=note;document.querySelector('#why').readOnly=true;checkpoint()
  }catch{toast('保存できませんでした',true)}
 }
 
@@ -343,6 +405,7 @@ function memo(b){
       for(const t of incoming){const p=parsed.progress[t.id];if(p&&typeof p==='object'&&!Array.isArray(p))db.progress[sourceToTargetId.get(t.id)||t.id]={...db.progress[sourceToTargetId.get(t.id)||t.id],...p};}
     }
     if (!saveDb()) return;
+    if(mode==='replace'||!pending())forgetQuiz();
     if (Array.isArray(parsed.notes)) {
       try {
         const local = mode === 'replace' ? [] : JSON.parse(localStorage.getItem(NOTES_KEY) || '[]');
@@ -495,19 +558,25 @@ function memo(b){
       downloadJson({...saved, schema:'uscpa-knowledge-lab-backup', notes},'uscpa-lab-before-2027-device.json');
     } catch { toast('旧版の端末データを読み出せませんでした。',true); }
   }
-  function deleteTopic(id){const t=db.topics.find(x=>x.id===id);if(!t)return;if(!window.confirm(`「${t.title}」を削除しますか？ 学習記録も削除されます。`))return;db.topics=db.topics.filter(x=>x.id!==id);delete db.progress[id];saveDb();state.modal=null;navigate('library');toast('論点を削除しました');}
+  function deleteTopic(id){const t=db.topics.find(x=>x.id===id);if(!t)return;if(!window.confirm(`「${t.title}」を削除しますか？ 学習記録も削除されます。`))return;if(snapshot()?.items?.some?.(x=>x.id===id))forgetQuiz();db.topics=db.topics.filter(x=>x.id!==id);delete db.progress[id];saveDb();state.modal=null;navigate('library');toast('論点を削除しました');}
   function restoreSamples(){let count=0;for(const raw of course){if(!db.topics.some(t=>t.id===raw.id || (t.subject===raw.subject&&t.title===raw.title))){db.topics.push(normalizeTopic(raw));count++;}}saveDb();render();toast(count?`標準教材を${count}件追加しました`:'標準教材論点はすべて登録済みです');}
-  function resetAll(){if(!window.confirm('全論点・学習記録を初期化します。バックアップを保存済みですか？'))return;if(!window.confirm('最終確認：すべて削除し、初期標準教材だけに戻します。'))return;db=initialDb();saveDb();state.subject='ALL';state.status='ALL';state.search='';navigate('home');toast('初期状態に戻しました');}
+  function resetAll(){if(!window.confirm('全論点・学習記録を初期化します。バックアップを保存済みですか？'))return;if(!window.confirm('最終確認：すべて削除し、初期標準教材だけに戻します。'))return;forgetQuiz();db=initialDb();saveDb();state.subject='ALL';state.status='ALL';state.search='';navigate('home');toast('初期状態に戻しました');}
 const paletteKey='life-os-display-theme'
 try{document.documentElement.dataset.palette=localStorage.getItem(paletteKey)||(matchMedia('(prefers-color-scheme:dark)').matches?'dark':'light')}catch{}
 function render(){
  const views={home,library,detail,review,insights,data:dataPage,intake:intakePage}
  const heading={library:'論点一覧',review:state.quiz?'':'定着テスト',insights:'学習分析',data:'教材とデータ管理',intake:'教材・論点を追加'}[state.view]
- root.innerHTML=mast()+`<main class="content">${storeFailure?'<div class="storage-alert">保存できません。元のデータを保護しています。管理からバックアップを保存してください。</div>':''}${heading?'<h1>'+heading+'</h1>':''}${state.view==='data'?guide():''}${views[state.view]()}${state.view==='review'&&!state.quiz?toolsPanel():''}</main>${modalForm()}`
+ root.innerHTML=mast()+`<main class="content">${storeFailure?'<div class="storage-alert">保存できません。元のデータを保護しています。管理からバックアップを保存してください。</div>':''}${heading?'<h1>'+heading+'</h1>':''}${state.view==='data'?guide():''}${!state.quiz&&["home","review"].includes(state.view)?resumeCard():""}${views[state.view]()}${state.view==='review'&&!state.quiz?toolsPanel():''}</main>${modalForm()}`
+ if(['home','review','detail'].includes(state.view)){
+  const main=root.querySelector('main.content'),switcher=document.createElement('study-switch');
+  switcher.setAttribute('current','quiz');
+  const spot=state.view==='home'&&main.querySelector('.spot');
+  if(spot)spot.after(switcher);else main.append(switcher);
+ }
  document.getElementById('knowledge-intake-slot')?.append(intake?.region || document.createTextNode(''));
  window.dispatchEvent(new Event('knowledge-render'));
 }
-function guide(){return `<details class="card pad-card"><summary>使い方と教材について　／　2027年対策</summary><p><b>2026年12月30日 · v5.3</b>　関連リンクの「GRAMMAR LAB」から設問の英文読解を練習できます。読解は独立した教材・記録で、論点の復習や同期は変わりません。以前の表示が残る場合はオンラインで再読み込みしてください。</p>
+function guide(){return `<details class="card pad-card"><summary>使い方と教材について　／　2027年対策</summary><p><b>2027年1月2日 · v5.4</b>　定着テストはこのブラウザに1件だけ途中保存します。「中断する」や「教材を切り替える」で離れた後は、ホームか定着テストの「続きを解く」から戻れます。出題順・選択肢・回答の下書き・採点済みの位置を保持します。結果表示、新しいテスト、対象教材の変更、全置換、初期化、中断解除で続きが使えなくなります。中断解除で採点記録は消えません。中断位置はクラウド同期・バックアップの対象外です。誤答メモは次へ進む前にノートへ保存してください。オンラインで再読み込みしてください。</p><p><b>2026年12月30日 · v5.3</b>　関連リンクの「GRAMMAR LAB」から設問の英文読解を練習できます。読解は独立した教材・記録で、論点の復習や同期は変わりません。以前の表示が残る場合はオンラインで再読み込みしてください。</p>
 <p>論点を読み、比較で例外を確認し、解説を閉じて理由を説明します。自己採点後、選択問題を解きます。登録した論点も要点があれば説明テストの対象です。「実践演習」は条件を読み、解答欄を埋めてから模範解答と照合します。</p>
 <p>自動判定は初回・翌日以降・その3日後以降の正解で定着。誤答すると翌日に戻ります。定着後も7・14・30日と間隔を広げます。復習日を過ぎても定着表示は次の採点まで維持されます。</p>
 <p>2027年のAICPA Blueprintsを参照し、FAR・REG・TCP・AUDの主要分野から、処理の判断や計算を練習できる論点を収録しています。出題範囲全体は公式Blueprintsで確認できます。税務では設問の対象年と適用規定を確認してください。</p>
@@ -536,11 +605,13 @@ root.addEventListener('click',e=>{
     case 'close-modal':state.modal=null;render();break;
     case 'delete-topic':deleteTopic(id);break;
  case 'test':{const t=get(id);if(deck(t).length)start(deck(t));else{state.modal={kind:'edit',id};render();toast('テスト用の要点か問題を入力してください')}break}
- case 'reveal':state.quiz.response=document.querySelector('#response').value;state.quiz.reveal=true;render();break
+ case 'resume-test':resumeTest();break
+ case 'discard-test':if(confirm('テストの中断位置と下書きを削除しますか？ 採点済みの学習記録は残ります。')){forgetQuiz();render()}break
+ case 'reveal':if(!canContinue())break;state.quiz.response=document.querySelector('#response').value;state.quiz.reveal=true;checkpoint();render();break
  case 'grade':case 'quiz-answer':answer(Number(b.dataset.index));break
  case 'start-quiz':buildQuiz();break
- case 'quiz-next':Object.assign(state.quiz,{i:state.quiz.i+1,answer:null,response:'',reveal:false});render();window.scrollTo(0,0);break
- case 'memo':memo(b);break
+ case 'quiz-next':if(!canContinue()||state.quiz.answer===null)break;Object.assign(state.quiz,{i:state.quiz.i+1,answer:null,response:'',reveal:false,why:'',noted:false});checkpoint();render();window.scrollTo(0,0);break
+ case 'memo':if(canContinue()&&!state.quiz.noted)memo(b);break
  case 'retry':start(state.quiz.wrong);break
  case 'quit-quiz':navigate('review');break
     case 'export-backup':downloadJson({schema:'uscpa-knowledge-lab-backup',version:1,exportedAt:new Date().toISOString(),topics:db.topics,progress:db.progress,settings:db.settings},`uscpa-lab-backup-${dateFilename()}.json`);break;
@@ -571,5 +642,8 @@ function refreshSyncedData() {
 window.addEventListener('knowledge-remote', event => {if (event.detail.dbChanged) refreshSyncedData();});
 window.addEventListener('storage', event => {if (event.key === STORAGE_KEY && event.newValue) refreshSyncedData();});
 if (!readFailed && (upgradeNeeded || supplementNeeded || !localStorage.getItem(STORAGE_KEY))) saveDb(false);
-render();
+if(location.hash==='#continue'){
+ history.replaceState(null,'',location.pathname+location.search);
+ if(pending())resumeTest();else render();
+}else render();
 })();
