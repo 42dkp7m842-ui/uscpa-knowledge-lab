@@ -1,4 +1,4 @@
-const cacheName='uscpa-knowledge-shell-v5.5-ui';
+const cacheName='uscpa-knowledge-shell-v5.6-action';
 const assets=["exam-course.js?v=5.2","studio.css?v=5.1","studio.js?v=5.3","research-catalog.js?v=5.2","intake.js?v=5","knowledge-sync.mjs?v=5.2","range.svg","apple-touch-icon.png","icon-192.png","icon-512.png",'return-nav.js','./','./index.html','./mistake-notes.html','./mistake-notes.js','./manifest.webmanifest','./mark.svg'];
 const urls=new Set(assets.map(v=>new URL(v,self.registration.scope).href));
 self.addEventListener('install',e=>e.waitUntil(caches.open(cacheName).then(c=>c.addAll(assets.map(path=>new Request(new URL(path,self.registration.scope),{cache:'reload'})))).then(()=>self.skipWaiting())));
