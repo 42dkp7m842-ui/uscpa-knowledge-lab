@@ -190,6 +190,16 @@ function meter(){
  const n=all().length,m=topicsMastered(),pct=n?Math.round(100*m/n):0
  return `<section class="card meter"><div class="pair"><h2>定着率</h2><button class="link" data-action="nav" data-view="insights">分析を見る ↗</button></div><div class="dial" style="--p:${pct}%"><b>${pct}<small>%</small></b></div><div class="pair">${[['定着',m],['学習中',topicsStudied()-m],['未学習',n-topicsStudied()]].map(([label,count])=>`<span>${label}<strong>${count}</strong></span>`).join('')}</div></section>`
 }
+let homeFilter='all';
+function topicQueue(list){
+ const groups=[['all','すべて',list],['due','復習期限',list.filter(t=>isDue(t.id))],['weak','苦手',list.filter(weak)],['fresh','未学習',list.filter(t=>studyStatus(t.id)==='new')]];
+ const selected=groups.find(([id])=>id===homeFilter)||groups[0];
+ return `<div class="queue-picks" role="group" aria-label="学習リストを絞り込む">${groups.map(([id,label,topics])=>`<button data-queue-choice="${id}" aria-pressed="${homeFilter===id}">${label} <b>${topics.length}</b></button>`).join('')}</div><div role="status" class="queue-output">${selected[2].slice(0,5).map(row).join('')||'<p class="queue-empty">対象の論点はありません。別の分類を選べます。</p>'}</div>`
+}
+document.addEventListener('click',event=>{
+ const btn=event.target.closest('[data-queue-choice]');if(!btn)return;
+ const host=btn.closest('.home-queue');homeFilter=btn.dataset.queueChoice;host.innerHTML=topicQueue(ranked());host.querySelector('[aria-pressed="true"]')?.focus({preventScroll:true});
+});
 function home(){
  const list=ranked(),t=list[0],due=dueTopics().length
  if(!t)return '<button class="btn" data-action="restore-samples">標準教材を追加</button>'
@@ -197,7 +207,7 @@ function home(){
  <div class="spot"><section class="focus"><div class="over">${isDue(t.id)?'期限の復習':weak(t)?'苦手論点':'おすすめ論点'}　·　${t.subject} / ${esc(t.area)}</div><h2>${esc(t.title)}</h2><p>${esc(t.english)}</p><div class="focus-queue"><span>期限の復習 <b>${due}件</b></span><span>苦手論点 <b>${list.filter(weak).length}件</b></span></div>
  <div class="toolbar"><button class="gold" data-action="${due||weak(t)?'test':'detail'}" data-id="${esc(t.id)}">${due?'復習を始める':weak(t)?'もう一度解く':'論点を学ぶ'} ${icon('arrow')}</button><button class="glass" data-action="${due||weak(t)?'detail':'test'}" data-id="${esc(t.id)}">${due||weak(t)?'解説を読む':'テスト '+deck(t).length+'問'}</button></div></section>${meter()}</div>
  <div class="pair sectionhead"><h2>学習リスト</h2><button class="link" data-action="nav" data-view="library">すべて見る →</button></div>
- <section class="card">${list.slice(0,5).map(row).join('')}</section>
+ <section class="card home-queue">${topicQueue(list)}</section>
  <div class="pair sectionhead"><h2>科目別の進捗</h2><span>全 ${all().length} 論点 · 2027対策</span></div>${subjects()}
 ${toolsPanel()}`
 }

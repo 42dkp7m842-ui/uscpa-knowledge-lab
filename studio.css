@@ -166,3 +166,6 @@ button:focus-visible,a:focus-visible,summary:focus-visible{outline:2px solid cur
 
 /* Task flow refinement */
 .detail-management{margin-top:14px;padding-top:12px;border-top:1px solid color-mix(in srgb,currentColor 18%,transparent)}.detail-management summary{font-size:14px;cursor:pointer;font-weight:600}.detail-management .detail-head-actions{margin-top:10px;flex-wrap:wrap}
+
+/* 2027.01 · workspace */
+.queue-picks{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:5px;padding:10px;border-bottom:1px solid var(--line)}.queue-picks button{min-width:0;min-height:48px;padding:6px 2px;font-size:14px;background:transparent;color:inherit;border:0;border-radius:10px;cursor:pointer}.queue-picks button b{font-weight:600;font-variant-numeric:tabular-nums}.queue-picks button[aria-pressed=true]{background:#193944;color:#fff}.queue-empty{padding:24px 18px;color:var(--muted)}.home-queue .entry>button{min-height:48px}@media(max-width:550px){.queue-picks button b{display:block;font-size:16px}.queue-picks button{font-size:13px}}
