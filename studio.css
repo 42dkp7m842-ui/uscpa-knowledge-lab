@@ -123,3 +123,22 @@ h1{font-size:23px}h2{font-size:17px}.headline{margin-bottom:14px}time{font-size:
 .exam-weights{margin-bottom:14px}
 .exam-weights dl{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:5px 14px}
 .exam-weights dd{margin:0;font-weight:650}
+
+
+/* 2027.01 UI refinement — appearance only; native scrolling and saved state preserved. */
+button,a,summary{touch-action:manipulation}
+button:focus-visible,a:focus-visible,summary:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:2px solid currentColor;outline-offset:3px}
+@media(max-width:700px){input:not([type=checkbox]):not([type=radio]):not([type=range]):not([type=color]),select,textarea{font-size:16px}}
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}button,a,summary{transition:none!important}}
+/* Knowledge Lab: calm academic editorial hierarchy */
+.headline h1{font-size:clamp(24px,3.5vw,34px);letter-spacing:-.035em}
+.focus{border-radius:18px;box-shadow:0 6px 18px #102e2615}
+.focus h2{line-height:1.35}
+.topic-card,.compare-item,.data-card,.quiz-card{border-radius:14px}
+.topic-card h3,.detail-head h1{line-height:1.45;overflow-wrap:anywhere}
+.detail-section p{line-height:1.85}
+.detail-tabs .tab{min-height:44px}
+.option{min-height:48px;text-align:left;line-height:1.55}
+.progress-track,.progress-bar{border-radius:999px}
+.review-hero .number,.stat strong{font-variant-numeric:tabular-nums}
+.mast nav button:focus-visible{outline-offset:4px}
