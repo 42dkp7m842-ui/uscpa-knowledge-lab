@@ -160,3 +160,6 @@ button:focus-visible,a:focus-visible,summary:focus-visible{outline:2px solid cur
 .option{font-size:15px;overflow-wrap:anywhere}
 .pair.sectionhead{flex-wrap:wrap;gap:8px}
 @media(max-width:430px){.focus .toolbar button{flex:1 1 100%}.pair.sectionhead h2{font-size:18px}.detail-tabs .tab{white-space:normal;line-height:1.4}}
+
+/* Product experience · 2027-01-01 */
+.focus .focus-queue{display:flex;flex-wrap:wrap;gap:13px;padding:14px 0;border-top:1px solid color-mix(in srgb,currentColor 25%,transparent);font-size:13px}.focus-queue b{font-weight:750;font-variant-numeric:tabular-nums}.focus .over{font-size:13px;line-height:1.5;letter-spacing:0}.focus .toolbar .gold{flex:1 1 100%;font-weight:750}

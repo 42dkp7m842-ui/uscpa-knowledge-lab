@@ -194,7 +194,7 @@ function home(){
  const list=ranked(),t=list[0],due=dueTopics().length
  if(!t)return '<button class="btn" data-action="restore-samples">標準教材を追加</button>'
  return `<div class="pair headline"><h1>今日の学習</h1><time>${new Date().toLocaleDateString('ja-JP',{month:'long',day:'numeric',weekday:'short'})}</time></div>
- <div class="spot"><section class="focus"><div class="over">${due?'REVIEW':'STUDY'}　 /　 ${t.subject}　·　${esc(t.area)}</div><h2>${esc(t.title)}</h2><p>${esc(t.english)}</p>
+ <div class="spot"><section class="focus"><div class="over">${isDue(t.id)?'期限の復習':weak(t)?'苦手論点':'おすすめ論点'}　·　${t.subject} / ${esc(t.area)}</div><h2>${esc(t.title)}</h2><p>${esc(t.english)}</p><div class="focus-queue"><span>期限の復習 <b>${due}件</b></span><span>苦手論点 <b>${list.filter(weak).length}件</b></span></div>
  <div class="toolbar"><button class="gold" data-action="${due||weak(t)?'test':'detail'}" data-id="${esc(t.id)}">${due?'復習を始める':weak(t)?'もう一度解く':'論点を学ぶ'} ${icon('arrow')}</button><button class="glass" data-action="${due||weak(t)?'detail':'test'}" data-id="${esc(t.id)}">${due||weak(t)?'解説を読む':'テスト '+deck(t).length+'問'}</button></div></section>${meter()}</div>
  <div class="pair sectionhead"><h2>学習リスト</h2><button class="link" data-action="nav" data-view="library">すべて見る →</button></div>
  <section class="card">${list.slice(0,5).map(row).join('')}</section>
