@@ -74,8 +74,8 @@
      const link=document.createElement('a');
      link.href=url+(progress&&id!=='word'?'#continue':'');
      link.innerHTML='<i>'+svg(path)+'</i><span><strong>'+label+'</strong><small></small></span><b>'+(progress?'再開':'開く')+'</b>'+svg('M9 5l7 7-7 7');
-     const hint=id==='speak'&&document.getElementById('fluency-summary')?.textContent;
-     link.querySelector('small').textContent=progress||(hint?.includes('復習')?hint:caption);
+     const hint=id==='speak'?(document.getElementById('fluency-summary')?.textContent||''):'';
+     link.querySelector('small').textContent=progress||(hint.includes('復習')?hint:caption);
      return link;
     });
     box.querySelector('nav').replaceChildren(...items);
