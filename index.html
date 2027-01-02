@@ -21,7 +21,17 @@
   </style>
 <link rel="manifest" href="./manifest.webmanifest"><link rel="icon" href="mark.svg"><link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="stylesheet" href="studio.css?v=5.4">
-<title>USCPA Knowledge Lab ｜ 論点整理</title></head>
+<title>USCPA Knowledge Lab ｜ 論点整理</title><style id="home-layout">
+.content:has(.focus) .courses{scroll-margin-block-start:92px}
+
+.content .spot>.focus{padding:clamp(18px,4vw,30px);border-radius:20px}
+.content .focus h2{font-size:clamp(23px,4.6vw,32px);text-wrap:balance;line-height:1.4}
+.content .focus>p{font:italic 18px/1.45 Georgia,serif;margin-top:6px}
+.content .focus-queue{font-variant-numeric:tabular-nums;gap:8px}
+.content .focus button{min-height:48px}
+.content .courses{gap:10px}.content .courses>*{box-shadow:none;border-radius:14px}
+</style>
+</head>
 <body>
   <div id="app" class="app-shell">
     <noscript>このアプリにはJavaScriptが必要です。ブラウザのJavaScriptを有効にしてください。</noscript>
@@ -29,5 +39,5 @@
 
 <script src="exam-course.js?v=5.2"></script><script src="research-catalog.js?v=5.2"></script><script src="intake.js?v=5"></script><script src="quiz-session.js"></script><script defer src="study-switch.js?v=2"></script><script src="studio.js?v=5.4.1"></script><script type="module" src="knowledge-sync.mjs?v=5.2"></script>
 <script>if("serviceWorker" in navigator)navigator.serviceWorker.register("./sw.js")</script>
-<script defer src="return-nav.js"></script><script defer src="./daily-steps.js?v=1"></script>
+<script defer src="return-nav.js"></script><script defer src="./daily-steps.js?v=2"></script>
 </body></html>
